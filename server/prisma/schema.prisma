@@ -10,9 +10,9 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("PRISMA_DATABASE_URL")
-  directUrl = env("DATABASE_URL")
+  provider          = "postgresql"
+  url               = env("PRISMA_DATABASE_URL")
+  directUrl         = env("DATABASE_URL")
   shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
@@ -103,7 +103,12 @@ model PreRegistrationUser {
   lastVerificationSentAt   DateTime?
   verificationTokenVersion Int       @default(0) // bump to invalidate old links
 
-  // Optional Coffe Profile Info
+  // Status
+  status       PreRegStatus @default(PENDING)
+  migratedAt   DateTime? // if we migrate them to full user, set this
+  migratedNote String? // optional note about migration
+
+  // Optional Coffee Profile Info
   favoriteCoffeeBrand        String?
   preferredBrewingTypes      BrewingMethod[] //POSTGRES Scalar List
   preferredRoastingCompanies String[] //Free-Text tags
@@ -126,28 +131,32 @@ model PreRegistrationUser {
   monthlyBudgetCurrency CurrencyCode? @default(USD)
 
   // Anti Abuse
+  captchaScore     Float? // store the last captcha score we got from the client
+  honeypotValue    String? // if this is filled out, it's likely a bot
   consentTermsAt   DateTime?
   consentPrivacyAt DateTime?
-  marketingOptIn   DateTime?
+  marketingOptInAt DateTime?
 
   // Meta
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   donationIntents DonationIntent[]
 
   // Indexes
   @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([country])
 }
 
 model DonationIntent {
-  id              String   @id @default(cuid())
+  id              String       @id @default(cuid())
   preRegUserId    String?
   email           String
   amountCents     Int
-  status          String   @default("INITIATED") // or enum later
+  status          String       @default("INITIATED") // or enum later
   stripeSessionId String?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime     @default(now())
+  currency        CurrencyCode @default(USD)
 
   preRegUser PreRegistrationUser? @relation(fields: [preRegUserId], references: [id], onDelete: Cascade)
 
