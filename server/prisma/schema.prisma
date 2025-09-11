@@ -10,6 +10,156 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider          = "postgresql"
+  url               = env("PRISMA_DATABASE_URL")
+  directUrl         = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+// ENUMS
+enum BrewingMethod {
+  DRIP_MACHINE
+  POUR_OVER
+  FRENCH_PRESS
+  AEROPRESS
+  ESPRESSO
+  MOKA_POT
+  COLD_BREW
+  CHEMEX
+  SYPHON
+}
+
+enum GrindPreference {
+  WHOLE_BEAN
+  EXTRA_FINE
+  FINE
+  MEDIUM
+  MEDIUM_COARSE
+  COARSE
+}
+
+enum RoastLevel {
+  LIGHT
+  MEDIUM
+  MEDIUM_DARK
+  DARK
+}
+
+enum subscriptionInterest {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  NOT_SURE
+}
+
+enum PackageSizeOz {
+  OZ_12
+  OZ_16
+  OZ_24
+  OZ_32
+  OZ_48
+  OZ_64
+}
+
+enum CaffeinePreference {
+  REGULAR
+  HALF_CAFF
+  DECAF
+  EXTRA_STRENGTH
+}
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  CAD
+  AUD
+  JPY
+  CNY
+  INR
+  MXN
+  BRL
+}
+
+enum PreRegStatus {
+  PENDING
+  VERIFIED
+  MIGRATED
+}
+
+// MODELS
+model PreRegistrationUser {
+  id String @id @default(cuid())
+
+  // Required Creds
+  email        String @unique @db.Citext
+  username     String @unique @db.Citext
+  passwordHash String
+
+  // Email verification
+  emailVerifiedAt          DateTime? // set when the user verifies
+  verificationTokenHash    String? // store a *hashed* token here
+  verificationExpiresAt    DateTime?
+  lastVerificationSentAt   DateTime?
+  verificationTokenVersion Int       @default(0) // bump to invalidate old links
+
+  // Status
+  status       PreRegStatus @default(PENDING)
+  migratedAt   DateTime? // if we migrate them to full user, set this
+  migratedNote String? // optional note about migration
+
+  // Optional Coffee Profile Info
+  favoriteCoffeeBrand        String?
+  preferredBrewingTypes      BrewingMethod[] //POSTGRES Scalar List
+  preferredRoastingCompanies String[] //Free-Text tags
+  grindPreference            GrindPreference?
+  roastLevel                 RoastLevel?
+  packageSize                PackageSizeOz?
+  subscriptionInterest       subscriptionInterest?
+  tasteNotesLiked            String[] // "Citrus", "Chocolate", "Nutty", "Fruity", "Floral", "Spicy", "Sweet", "Earthy"
+  tasteNotesDisliked         String[] // "Citrus", "Chocolate", "Nutty", "Fruity", "Floral", "Spicy", "Sweet", "Earthy"
+  caffeinePreference         CaffeinePreference?
+  monthlyConsumptionOz       Int? // e.g. 32, 64, 128
+  monthlyCoffeeBudgetCents   Int? // e.g. 3000 = $30.00
+
+  // Ops / Analytics
+  country               String? //ISO 3166-1 alpha-2 country code
+  stateOrRegion         String?
+  referralSource        String? // "social_media", "friend", "search_engine", "advertisement", "other"
+  notes                 String?
+  deviceTimeZone        String? //e.g. "America/New_York"
+  monthlyBudgetCurrency CurrencyCode? @default(USD)
+
+  // Anti Abuse
+  captchaScore     Float? // store the last captcha score we got from the client
+  honeypotValue    String? // if this is filled out, it's likely a bot
+  consentTermsAt   DateTime?
+  consentPrivacyAt DateTime?
+  marketingOptInAt DateTime?
+
+  // Meta
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  donationIntents DonationIntent[]
+
+  // Indexes
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([country])
+}
+
+model DonationIntent {
+  id              String       @id @default(cuid())
+  preRegUserId    String?
+  email           String
+  amountCents     Int
+  status          String       @default("INITIATED") // or enum later
+  stripeSessionId String?
+  createdAt       DateTime     @default(now())
+  currency        CurrencyCode @default(USD)
+
+  preRegUser PreRegistrationUser? @relation(fields: [preRegUserId], references: [id], onDelete: Cascade)
+
+  // Indexes
+  @@index([email, createdAt])
 }
