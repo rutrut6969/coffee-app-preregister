@@ -6,7 +6,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -102,6 +101,12 @@ model PreRegistrationUser {
   verificationExpiresAt    DateTime?
   lastVerificationSentAt   DateTime?
   verificationTokenVersion Int       @default(0) // bump to invalidate old links
+
+  // Auth/Session Hygiene
+  lastLoginAt            DateTime?
+  authTokenVersion       Int       @default(0) // bump to invalidate all existing tokens
+  passwordResetTokenHash String?
+  passwordResetExpiresAt DateTime?
 
   // Status
   status       PreRegStatus @default(PENDING)
