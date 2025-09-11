@@ -5,9 +5,15 @@ import compression from "compression";
 import rateLimit from "express-rate-limit";
 import { httpLogger, logger } from "./logger";
 import { prismaHealthCheck } from "./db/prisma";
+import cookieParser from "cookie-parser";
+import authRouter from "./modules/auth/routes";
+// import preregRouter from './modules/prereg/routes'     // when you add it
+import donationsRouter from "./modules/donations/routes";
 
 export function buildApp() {
   const app = express();
+
+  app.use(cookieParser());
 
   app.set("trust proxy", 1); // trust first proxy
 
@@ -29,6 +35,10 @@ export function buildApp() {
 
   app.use(compression());
 
+  // API Routes
+  app.use("/api", authRouter);
+  // app.use("/api", preregRouter);
+  app.use("/api", donationsRouter);
   //  Body Parsing with sane limits
   app.use(express.json({ limit: "100kb" }));
 

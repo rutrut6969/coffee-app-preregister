@@ -102,6 +102,12 @@ model PreRegistrationUser {
   lastVerificationSentAt   DateTime?
   verificationTokenVersion Int       @default(0) // bump to invalidate old links
 
+  // Auth/Session Hygiene
+  lastLoginAt            DateTime?
+  authTokenVersion       Int       @default(0) // bump to invalidate all existing tokens
+  passwordResetTokenHash String?
+  passwordResetExpiresAt DateTime?
+
   // Status
   status       PreRegStatus @default(PENDING)
   migratedAt   DateTime? // if we migrate them to full user, set this

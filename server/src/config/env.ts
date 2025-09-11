@@ -14,6 +14,12 @@ const EnvSchema = z.object({
 
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FORM: z.string().email().optional(),
+
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL: z.string().optional(), // e.g., "15m"
+  REFRESH_TOKEN_TTL: z.string().optional(), // e.g., "7d"
+  EMAIL_FROM: z.string().email().optional(), // rename from EMAIL_FORM
 });
 
 export const env = EnvSchema.parse(process.env);
